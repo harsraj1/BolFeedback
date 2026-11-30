@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0B4FD6"><title>BolFeedback</title>
+  <link rel="stylesheet" href="styles.css?v=20261130">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="BolFeedback home"><span class="brand-mark">ब</span><span>BolFeedback</span></a>
+    <div class="header-actions">
+      <button class="text-toggle" id="ui-toggle" aria-label="Change interface language" aria-pressed="false" title="Switch interface to English">हिन्दी <span>|</span> EN</button>
+      <button class="mute" id="mute-toggle" aria-label="Mute voice prompts" title="Mute voice prompts">🔊</button>
+    </div>
+  </header>
+  <nav class="view-switch" aria-label="Choose view">
+    <button class="view-tab active" data-view="customer" id="customer-tab" aria-pressed="true">ग्राहक</button>
+    <button class="view-tab" data-view="seller" id="seller-tab" aria-pressed="false">दुकानदार</button>
+  </nav>
+  <main>
+    <section id="customer-view" class="customer-view">
+      <div class="customer-shell">
+        <div class="order-kicker" id="order-kicker">ऑर्डर #1042</div>
+        <label class="shop-label" for="shop-name" id="shop-label">आपका ऑर्डर</label>
+        <input id="shop-name" class="shop-input" value="Sharma Sweets" aria-label="Shop name">
+        <div class="progress" id="progress" aria-label="Step 1 of 4"><span class="current"></span><span></span><span></span><span></span></div>
+        <div class="prompt" id="prompt" aria-live="polite"></div>
+        <div id="flow-content"></div>
+      </div>
+      <p class="privacy-note" id="privacy-note">आपकी राय इसी डिवाइस पर सुरक्षित रहती है।</p>
+    </section>
+    <section id="seller-view" class="seller-view hidden">
+      <div class="seller-heading"><div><p class="eyebrow" id="seller-eyebrow">आपका डैशबोर्ड</p><h1 id="seller-title">ग्राहक की राय</h1></div><span class="demo-label" id="demo-label">डेमो डेटा</span></div>
+      <div class="stats-grid" id="stats-grid"></div>
+      <section class="seller-section"><h2 id="themes-title">थीम और भावना</h2><div id="theme-bars" class="theme-bars"></div></section>
+      <section class="seller-section"><div class="feedback-heading"><h2 id="feedback-title">हाल की राय</h2><span id="feedback-count" class="count-pill"></span></div>
+        <div class="filters" id="filters"></div><div id="feedback-list" class="feedback-list"></div>
+      </section>
+    </section>
+  </main>
+  <script src="app.js" defer></script>
+</body>
+</html>
