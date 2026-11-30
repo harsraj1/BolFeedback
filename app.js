@@ -429,7 +429,6 @@
       try {
         recognition?.abort();
       } catch (_) {}
-      cleanupAudio();
     }
     await micStopped;
     if (app.muted || !window.speechSynthesis) {
@@ -474,7 +473,6 @@
     const otherText =
       app.ui === "hi" ? (other === "English" ? "अंग्रेज़ी" : "हिन्दी") : other;
     app.stage = "language-prompt";
-    cleanupAudio();
     prompt(
       t("langUnknown", otherText),
       true,
@@ -548,7 +546,6 @@
         try {
           recognition?.abort();
         } catch (_) {}
-        cleanupAudio();
       }
       if (window.speechSynthesis) speechSynthesis.cancel();
     }
@@ -622,11 +619,6 @@
   let recognition = null,
     recognitionActive = false,
     recognitionStopWaiter = null,
-    stream = null,
-    audioGeneration = 0,
-    audioCtx = null,
-    raf = null,
-    highSince = 0,
     lastSpeech = 0,
     stopTimer = null,
     silenceTimer = null,
@@ -661,7 +653,6 @@
     app.transcript = "";
     app.alternatives = [];
     lastSpeech = Date.now();
-    highSince = 0;
     attemptConf = 0;
     $("#flow-content").innerHTML =
       `<button class="mic-button listening" aria-label="Listening">🎙</button><div class="waveform" id="waveform">${"<i></i>".repeat(21)}</div><p class="interim" id="interim"></p><p class="live-label">${t("listen")}</p><button class="inline-link" id="stop-listening">${app.ui === "hi" ? "रोकें" : "Stop"}</button>`;
@@ -728,14 +719,8 @@
         clearTimeout(stopTimer);
         clearTimeout(silenceTimer);
         clearTimeout(maxTimer);
-        cleanupAudio();
         const tx = app.transcript.trim();
         if (!tx) {
-          const noisy = highSince && Date.now() - highSince > 3000;
-          if (noisy) {
-            fail("noise");
-            return;
-          }
           if (app.chosen === "auto" && app.attempt < 2) {
             retryInOtherLanguage(app.attempt + 1);
             return;
@@ -764,14 +749,13 @@
       recognition.start();
       recognitionActive = true;
       $("#stop-listening").onclick = () => safeStop();
-      startAudio();
       silenceTimer = setTimeout(() => {
-        if (app.stage === "listening" && Date.now() - lastSpeech >= 5000)
+        if (app.stage === "listening" && Date.now() - lastSpeech >= 12000)
           safeStop();
-      }, 5000);
+      }, 12000);
       maxTimer = setTimeout(() => {
         if (app.stage === "listening") safeStop();
-      }, 15000);
+      }, 45000);
     } catch (e) {
       showTyped(t("blocked"));
     }
@@ -780,65 +764,6 @@
     try {
       recognition?.stop();
     } catch (_) {
-      cleanupAudio();
-    }
-  }
-  async function startAudio() {
-    const request = ++audioGeneration;
-    let acquired;
-    try {
-      acquired = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (request !== audioGeneration || app.stage !== "listening") {
-        acquired.getTracks().forEach((track) => track.stop());
-        return;
-      }
-      stream = acquired;
-      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      const src = audioCtx.createMediaStreamSource(stream),
-        an = audioCtx.createAnalyser();
-      an.fftSize = 256;
-      src.connect(an);
-      const data = new Uint8Array(an.frequencyBinCount);
-      const tick = () => {
-        if (!audioCtx || request !== audioGeneration) return;
-        an.getByteTimeDomainData(data);
-        let sum = 0;
-        for (const x of data) {
-          const z = (x - 128) / 128;
-          sum += z * z;
-        }
-        const level = Math.min(1, Math.sqrt(sum / data.length) * 3);
-        if (level > 0.6) {
-          if (!highSince) highSince = Date.now();
-          if (Date.now() - highSince > 3000 && app.stage === "listening") {
-            safeStop();
-            return;
-          }
-        } else highSince = 0;
-        const bars = $$("#waveform i");
-        bars.forEach(
-          (b, i) =>
-            (b.style.height = `${8 + Math.abs(Math.sin(Date.now() / 120 + i * 0.8)) * level * 39}px`),
-        );
-        raf = requestAnimationFrame(tick);
-      };
-      tick();
-    } catch (_) {
-      if (acquired) acquired.getTracks().forEach((track) => track.stop());
-      if (request === audioGeneration) cleanupAudio();
-    }
-  }
-  function cleanupAudio() {
-    audioGeneration++;
-    if (raf) cancelAnimationFrame(raf);
-    raf = null;
-    if (stream) {
-      stream.getTracks().forEach((x) => x.stop());
-      stream = null;
-    }
-    if (audioCtx) {
-      audioCtx.close().catch(() => {});
-      audioCtx = null;
     }
   }
   function fail(kind, text = "") {
